@@ -47,7 +47,7 @@
                             </h1>
 
                             <p class="text-xs sm:text-sm md:text-[15px] text-brand-muted leading-[1.8] sm:leading-[1.9] max-w-xl mx-auto md:mx-0">
-                                Penyedia terpercaya tembakau berkualitas pilihan nusantara. Daun tembakau kering siap pakai dari sentra Temanggung dan berbagai daerah dengan aroma khas dan getah alami terjaga.
+                                Penyedia terpercaya tembakau berkualitas pilihan nusantara. Daun tembakau kering siap pakai dari sentra Besuki Situbondo dan berbagai daerah dengan aroma khas dan getah alami terjaga.
                             </p>
                         </div>
 
@@ -108,7 +108,7 @@
                         <img src="{{ asset('logo.png') }}" alt="Serean Tobacco" class="max-w-[85%] max-h-[75%] object-contain transition-transform duration-500 group-hover:scale-105">
                         <div class="mt-2 sm:mt-2.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-brand-surface border border-brand-border text-[9px] sm:text-[11px] font-semibold text-brand-espresso flex items-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-leaf text-brand-gold text-[9px] sm:text-[10px]"></i>
-                            <span>Tembakau Asli Temanggung</span>
+                            <span>Tembakau Asli Besuki Situbondo</span>
                         </div>
                     </div>
                 </div>
@@ -170,7 +170,7 @@
 
             <div class="max-w-3xl mb-6 sm:mb-8" data-aos="fade-up">
                 <h2 class="font-serif text-xl sm:text-2xl lg:text-[26px] font-extrabold text-[#1a0f07] leading-snug tracking-tight">
-                    Dedikasi pada Kualitas Rasa, Kejujuran Timbangan, dan Tradisi Temanggung.
+                    Dedikasi pada Kualitas Rasa, Kejujuran Timbangan, dan Tradisi Besuki Situbondo.
                 </h2>
             </div>
 
@@ -194,7 +194,7 @@
 
 
                         <div class="relative rounded-3xl overflow-hidden border-2 border-brand-border shadow-xl aspect-[4/3] max-h-[360px] sm:max-h-[380px] bg-stone-100">
-                            <img src="{{ asset('images/hero/daun-tembakau.jpg') }}" alt="Daun Tembakau Asli Temanggung" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                            <img src="{{ asset('images/hero/daun-tembakau.jpg') }}" alt="Daun Tembakau Asli Besuki Situbondo" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
 
 
@@ -202,8 +202,8 @@
                                 <span class="px-2.5 py-0.5 rounded-full bg-brand-gold text-brand-dark text-[10px] sm:text-[11px] font-bold uppercase tracking-wider inline-block mb-1 shadow">
                                     Grade Pilihan
                                 </span>
-                                <h4 class="font-serif text-sm sm:text-base font-bold leading-snug">Daun Tembakau Asli Temanggung</h4>
-                                <p class="text-[11px] sm:text-xs text-stone-200 mt-0.5 leading-relaxed">Dipetik pada kematangan optimal di lereng Gunung Sumbing &amp; Sindoro.</p>
+                                <h4 class="font-serif text-sm sm:text-base font-bold leading-snug">Daun Tembakau Asli Besuki Situbondo</h4>
+                                <p class="text-[11px] sm:text-xs text-stone-200 mt-0.5 leading-relaxed">Dipetik pada kematangan optimal di sentra subur Besuki, Situbondo.</p>
                             </div>
                         </div>
 
@@ -215,7 +215,7 @@
 
                     <div class="space-y-4 text-xs sm:text-sm text-brand-muted leading-relaxed">
                         <p>
-                            <strong class="text-brand-espresso font-semibold">Serean Tobacco</strong> berakar di Temanggung, Jawa Tengah—daerah yang diakui sebagai sentra tembakau paling berkarakter di Nusantara. Dikelilingi iklim sejuk lereng Gunung Sumbing dan Sindoro, tembakau yang kami hasilkan memiliki getah kental, warna keemasan, dan aroma gurih yang khas.
+                            <strong class="text-brand-espresso font-semibold">Serean Tobacco</strong> berakar di Besuki, Situbondo, Jawa Timur—daerah yang diakui sebagai sentra tembakau paling berkarakter di Nusantara. Dikelilingi tanah subur dan iklim ideal kawasan Besuki Situbondo, tembakau yang kami hasilkan memiliki getah kental, warna keemasan, dan aroma gurih yang khas.
                         </p>
                     </div>
 
@@ -259,7 +259,7 @@
                         </span>
                         <span class="inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-circle-check text-brand-gold"></i>
-                            <span>Langsung Petani Temanggung</span>
+                            <span>Langsung Petani Besuki Situbondo</span>
                         </span>
                         <span class="inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-circle-check text-brand-gold"></i>
@@ -359,7 +359,7 @@
                 <div id="prod-card-2" class="w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] shrink-0 snap-start p-5 sm:p-6 rounded-3xl border border-brand-border bg-brand-surface flex flex-col justify-between hover:border-brand-gold hover:shadow-xl transition-all duration-300 group">
                     <div>
                         <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden mb-4 bg-stone-100 shadow-inner">
-                            <img src="{{ asset('images/products/temanggung-dark.jpg') }}" alt="Tembakau Marakot" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            <img src="{{ asset('images/products/besuki-situbondo.jpg') }}" alt="Tembakau Marakot" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
                             <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm text-[10px] font-bold text-brand-gold uppercase tracking-wider shadow">
                                 Jawa Timur
@@ -444,7 +444,7 @@
                     ],
                     [
                         'name' => 'Pak Wardi',
-                        'role' => 'Pelanggan Setia, Temanggung',
+                        'role' => 'Pelanggan Setia, Besuki Situbondo',
                         'text' => 'Kualitas daun tembakau selalu prima dan timbangan sangat akurat. Pengiriman partai besar maupun kecil selalu tepat waktu, kemasannya rapi dan aman sampai tujuan.',
                     ],
                     [
@@ -564,7 +564,7 @@
                         </div>
                     </button>
                     <div id="faq-ans-3" class="hidden px-5 sm:px-6 pb-5 pt-2 text-xs sm:text-sm text-brand-muted leading-relaxed border-t border-brand-border/60">
-                        Kami menyediakan Virginia Flue-Cured keemasan (aroma manis lembut), Temanggung Dark lereng Sumbing (karakter mantap berbobot), Besuki Na-Oogst untuk cerutu mutu ekspor, Kasturi Madura (aroma gurih alami), hingga Srintil Super grade koleksi langka.
+                        Kami menyediakan Tembakau Opot (Besuki Na-Oogst) untuk cerutu mutu ekspor, Tembakau Samporis Besuki Situbondo (aroma gurih legit), Tembakau Marakot (karakter mantap berbobot), hingga Tembakau Baleno Situbondo yang lembut dan stabil.
                     </div>
                 </div>
 

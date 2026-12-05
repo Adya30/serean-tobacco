@@ -53,7 +53,7 @@
                     <div>
                         <span class="font-serif font-bold text-base text-white leading-tight block">Serean Tobacco</span>
                         <span class="text-[10px] text-brand-gold uppercase tracking-wider font-semibold">
-                            {{ Auth::user()->isPetani() ? 'Sentra Petani' : 'Sentra Tembakau' }}
+                            {{ Auth::user()->isPetani() ? 'Sentra Petani' : (Auth::user()->isDriver() ? 'Kurir Pengiriman' : 'Sentra Tembakau') }}
                         </span>
                     </div>
                 </a>
@@ -63,48 +63,60 @@
             </div>
 
             <nav class="px-4 py-4 space-y-1.5 text-xs font-semibold">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                    <i class="fa-solid fa-gauge-high w-4 text-center"></i>
-                    <span>Dashboard</span>
-                </a>
-
-                @if (Auth::user()->isAdmin())
-                    <a href="{{ route('dashboard.stok') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.stok*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        <i class="fa-solid fa-boxes-stacked w-4 text-center"></i>
-                        <span>Pencatatan Stok</span>
-                    </a>
-
-                    <a href="{{ route('dashboard.katalog') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.katalog*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        <i class="fa-solid fa-layer-group w-4 text-center"></i>
-                        <span>Katalog Barang</span>
-                    </a>
-
-                    <a href="{{ route('dashboard.transaksi') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.transaksi*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                @if (Auth::user()->isDriver())
+                    <a href="{{ route('driver.pengiriman') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('driver.pengiriman*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
                         <i class="fa-solid fa-truck-fast w-4 text-center"></i>
-                        <span>Transaksi &amp; Distribusi</span>
+                        <span>Pengiriman Pesanan</span>
                     </a>
-                @endif
-
-                <a href="{{ route('dashboard.jadwal') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.jadwal*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                    <i class="fa-solid fa-calendar-check w-4 text-center"></i>
-                    <span>Jadwal Tanam</span>
-                </a>
-
-                <a href="{{ route('dashboard.panen') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.panen*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                    <i class="fa-solid fa-wheat-awn w-4 text-center"></i>
-                    <span>Hasil Panen</span>
-                </a>
-
-                <a href="{{ route('dashboard.rekomendasi-tanam') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.rekomendasi-tanam*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                    <i class="fa-solid fa-seedling w-4 text-center"></i>
-                    <span>Rekomendasi Tanam</span>
-                </a>
-
-                @if (Auth::user()->isAdmin())
-                    <a href="{{ route('dashboard.petani') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.petani*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        <i class="fa-solid fa-users-gear w-4 text-center"></i>
-                        <span>Kelola Petani</span>
+                @else
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <i class="fa-solid fa-gauge-high w-4 text-center"></i>
+                        <span>Dashboard</span>
                     </a>
+
+                    @if (Auth::user()->isAdmin())
+                        <a href="{{ route('dashboard.stok') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.stok*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <i class="fa-solid fa-boxes-stacked w-4 text-center"></i>
+                            <span>Pencatatan Stok</span>
+                        </a>
+
+                        <a href="{{ route('dashboard.katalog') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.katalog*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <i class="fa-solid fa-layer-group w-4 text-center"></i>
+                            <span>Katalog Barang</span>
+                        </a>
+
+                        <a href="{{ route('dashboard.transaksi') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.transaksi*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <i class="fa-solid fa-truck-fast w-4 text-center"></i>
+                            <span>Transaksi &amp; Distribusi</span>
+                        </a>
+                    @endif
+
+                    <a href="{{ route('dashboard.jadwal') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.jadwal*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <i class="fa-solid fa-calendar-check w-4 text-center"></i>
+                        <span>Jadwal Tanam</span>
+                    </a>
+
+                    <a href="{{ route('dashboard.panen') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.panen*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <i class="fa-solid fa-wheat-awn w-4 text-center"></i>
+                        <span>Hasil Panen</span>
+                    </a>
+
+                    <a href="{{ route('dashboard.rekomendasi-tanam') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.rekomendasi-tanam*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <i class="fa-solid fa-seedling w-4 text-center"></i>
+                        <span>Rekomendasi Tanam</span>
+                    </a>
+
+                    @if (Auth::user()->isAdmin())
+                        <a href="{{ route('dashboard.petani') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.petani*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <i class="fa-solid fa-users-gear w-4 text-center"></i>
+                            <span>Kelola Petani</span>
+                        </a>
+
+                        <a href="{{ route('dashboard.driver') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('dashboard.driver*') ? 'bg-brand-gold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                            <i class="fa-solid fa-id-card-clip w-4 text-center"></i>
+                            <span>Kelola Driver</span>
+                        </a>
+                    @endif
                 @endif
             </nav>
         </div>
@@ -132,9 +144,12 @@
             </div>
 
             @php
-                $notifSchedules = \App\Models\PlantingSchedule::when(Auth::user()->isPetani(), function ($q) {
-                    return $q->where('user_id', Auth::id());
-                })->where('phase', '!=', 'selesai')->orderBy('estimated_harvest_date', 'asc')->get();
+                $notifSchedules = collect();
+                if (Auth::user()->isAdmin() || Auth::user()->isPetani()) {
+                    $notifSchedules = \App\Models\PlantingSchedule::when(Auth::user()->isPetani(), function ($q) {
+                        return $q->where('user_id', Auth::id());
+                    })->where('phase', '!=', 'selesai')->orderBy('estimated_harvest_date', 'asc')->get();
+                }
 
                 $notifItems = [];
                 if (session('status')) {
@@ -195,6 +210,25 @@
                             'badgeColor' => 'bg-emerald-100 text-emerald-800',
                             'icon' => 'fa-solid fa-wheat-awn text-emerald-600',
                             'url' => route('dashboard.panen'),
+                        ];
+                    }
+                } elseif (Auth::user()->isDriver()) {
+                    $driverDeliveries = \App\Models\Transaction::where('driver_id', Auth::id())
+                        ->whereIn('shipping_status', ['diproses', 'dalam_pengiriman'])
+                        ->latest()
+                        ->take(10)
+                        ->get();
+
+                    foreach ($driverDeliveries as $dd) {
+                        $notifItems[] = [
+                            'id' => 'driver-trx-' . $dd->id,
+                            'persistent' => true,
+                            'title' => 'Tugas Kirim: ' . $dd->invoice_code,
+                            'desc' => 'Tujuan: ' . $dd->customer_name . ' (' . ($dd->kabupaten ?? 'Situbondo') . ') • ' . number_format($dd->total_weight_kg) . ' Kg.',
+                            'badge' => $dd->shipping_status === 'dalam_pengiriman' ? 'Dikirim' : 'Siap Antar',
+                            'badgeColor' => $dd->shipping_status === 'dalam_pengiriman' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800',
+                            'icon' => 'fa-solid fa-truck-fast text-brand-gold',
+                            'url' => route('driver.pengiriman'),
                         ];
                     }
                 }
@@ -302,9 +336,15 @@
                         </div>
 
                         <div class="pt-2 border-t border-brand-border">
-                            <a href="{{ route('dashboard.jadwal') }}" class="block w-full py-2 text-center rounded-xl bg-brand-surface hover:bg-stone-100 text-brand-espresso text-xs font-bold transition-colors">
-                                Lihat Semua Jadwal Tanam &rarr;
-                            </a>
+                            @if (Auth::user()->isDriver())
+                                <a href="{{ route('driver.pengiriman') }}" class="block w-full py-2 text-center rounded-xl bg-brand-surface hover:bg-stone-100 text-brand-espresso text-xs font-bold transition-colors">
+                                    Lihat Semua Tugas Pengiriman &rarr;
+                                </a>
+                            @else
+                                <a href="{{ route('dashboard.jadwal') }}" class="block w-full py-2 text-center rounded-xl bg-brand-surface hover:bg-stone-100 text-brand-espresso text-xs font-bold transition-colors">
+                                    Lihat Semua Jadwal Tanam &rarr;
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>

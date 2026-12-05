@@ -59,6 +59,11 @@ class User extends Authenticatable
         return $this->role === 'customer';
     }
 
+    public function isDriver(): bool
+    {
+        return $this->role === 'driver';
+    }
+
     public function profilePhotoUrl(): ?string
     {
         return $this->profile_photo ? asset('storage/'.$this->profile_photo) : null;
@@ -67,6 +72,11 @@ class User extends Authenticatable
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'driver_id');
     }
 
     public function harvests(): HasMany

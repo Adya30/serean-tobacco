@@ -165,7 +165,13 @@
                     </div>
 
                     @if (Auth::user()->isAdmin())
-                        <div class="pt-2 border-t border-brand-border/60 flex justify-end">
+                        <div class="pt-2 border-t border-brand-border/60 flex items-center justify-end gap-2">
+                            @if ($trx->shipping_status === 'dalam_pengiriman')
+                                <button type="button" onclick="openTrackDriverModal('{{ $trx->id }}', '{{ $trx->invoice_code }}')" class="px-3.5 py-1.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-location-dot text-xs"></i>
+                                    <span>Lacak Driver</span>
+                                </button>
+                            @endif
                             <button type="button" onclick="openEditTransaksiModal({{ json_encode($trx) }})" class="px-4 py-1.5 rounded-full border border-brand-border hover:border-brand-gold bg-brand-surface text-brand-espresso text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer">
                                 <i class="fa-regular fa-pen-to-square text-xs text-amber-500"></i>
                                 <span>Kelola Status &amp; Armada</span>
@@ -270,13 +276,26 @@
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border {{ $badgeClass }}">
                                     {{ $statusLabel }}
                                 </span>
+                                @if ($trx->driver)
+                                    <span class="block text-[10px] text-brand-muted mt-1">
+                                        <i class="fa-solid fa-user-tie text-[9px] text-brand-gold mr-0.5"></i> {{ $trx->driver->name }}
+                                    </span>
+                                @endif
                             </td>
                             @if (Auth::user()->isAdmin())
                                 <td class="py-3.5 px-3 sm:px-4 text-center">
-                                    <button type="button" onclick="openEditTransaksiModal({{ json_encode($trx) }})" class="px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer">
-                                        <i class="fa-regular fa-pen-to-square text-xs"></i>
-                                        <span>Update</span>
-                                    </button>
+                                    <div class="inline-flex items-center gap-1.5">
+                                        @if ($trx->shipping_status === 'dalam_pengiriman')
+                                            <button type="button" onclick="openTrackDriverModal('{{ $trx->id }}', '{{ $trx->invoice_code }}')" class="px-3 py-1.5 rounded-full border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer" title="Lacak Lokasi Driver">
+                                                <i class="fa-solid fa-location-dot text-xs"></i>
+                                                <span>Lacak</span>
+                                            </button>
+                                        @endif
+                                        <button type="button" onclick="openEditTransaksiModal({{ json_encode($trx) }})" class="px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer">
+                                            <i class="fa-regular fa-pen-to-square text-xs"></i>
+                                            <span>Update</span>
+                                        </button>
+                                    </div>
                                 </td>
                             @endif
                         </tr>
@@ -341,6 +360,16 @@
                     </div>
 
                     <div>
+                        <label class="block font-semibold text-brand-espresso mb-1">Driver / Kurir Pengiriman</label>
+                        <select id="trx_driver_id" name="driver_id" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-xs transition-colors">
+                            <option value="">-- Belum Ditugaskan (Driver dapat mengambil mandiri) --</option>
+                            @foreach ($drivers as $drv)
+                                <option value="{{ $drv->id }}">{{ $drv->name }}{{ $drv->phone ? ' (' . $drv->phone . ')' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
                         <label class="block font-semibold text-brand-espresso mb-1">Nomor Resi / Pelacakan Kargo</label>
                         <input type="text" id="trx_tracking_number" name="tracking_number" placeholder="Contoh: SRN-TRK-7841" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
                     </div>
@@ -376,6 +405,7 @@
                 document.getElementById('trx_fleet_recommendation').textContent = trx.fleet_name;
                 document.getElementById('trx_shipping_status').value = trx.shipping_status;
                 document.getElementById('trx_payment_status').value = trx.payment_status;
+                document.getElementById('trx_driver_id').value = trx.driver_id || '';
                 document.getElementById('trx_tracking_number').value = trx.tracking_number || '';
                 document.getElementById('trx_estimated_delivery').value = trx.estimated_delivery || '';
                 document.getElementById('trx_tracking_notes').value = trx.tracking_notes || '';
@@ -390,6 +420,93 @@
                 document.getElementById('edit_account_holder').value = bank.account_holder;
                 document.getElementById('edit_bank_active').checked = !!bank.is_active;
                 document.getElementById('modalEditBank').classList.remove('hidden');
+            }
+        </script>
+
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+        <div id="modalTrackDriver" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-brand-border space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-brand-border">
+                    <div>
+                        <h3 class="font-serif font-bold text-lg text-[#1a0f07]">Pelacakan Live Lokasi Driver</h3>
+                        <p class="text-xs text-brand-muted" id="trackModalSubtitle">Memuat lokasi...</p>
+                    </div>
+                    <button type="button" onclick="closeTrackDriverModal()" class="w-8 h-8 rounded-full border border-brand-border text-stone-400 hover:text-brand-dark flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-brand-espresso" id="trackDriverName">Driver: -</span>
+                    <span id="trackLiveBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200">Menunggu GPS</span>
+                </div>
+
+                <div id="adminTrackMap" class="w-full h-72 rounded-2xl border border-brand-border bg-stone-100 z-10"></div>
+
+                <div class="flex items-center justify-between text-[11px] text-brand-muted">
+                    <span id="trackUpdatedText">Pembaruan: -</span>
+                    <a id="adminGmapsLink" href="#" target="_blank" rel="noopener noreferrer" class="text-brand-gold font-bold hover:underline">Buka di Google Maps</a>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let adminTrackMap = null;
+            let adminTrackMarker = null;
+            let adminTrackTimer = null;
+
+            function openTrackDriverModal(trxId, invoiceCode) {
+                document.getElementById('trackModalSubtitle').textContent = 'Invoice ' + invoiceCode;
+                document.getElementById('modalTrackDriver').classList.remove('hidden');
+
+                if (!adminTrackMap) {
+                    adminTrackMap = L.map('adminTrackMap').setView([-7.7325, 113.6885], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(adminTrackMap);
+                    adminTrackMarker = L.marker([-7.7325, 113.6885]).addTo(adminTrackMap);
+                }
+
+                setTimeout(() => adminTrackMap.invalidateSize(), 150);
+
+                function fetchTrack() {
+                    fetch('/transaksi/' + trxId + '/lokasi', { headers: { 'Accept': 'application/json' } })
+                        .then(res => res.ok ? res.json() : null)
+                        .then(data => {
+                            if (!data) return;
+                            document.getElementById('trackDriverName').textContent = 'Driver: ' + (data.driver_name || 'Belum ditugaskan');
+                            const badge = document.getElementById('trackLiveBadge');
+                            if (data.is_live_sharing) {
+                                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                                badge.textContent = 'Live GPS Aktif';
+                            } else {
+                                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200';
+                                badge.textContent = 'Menunggu GPS';
+                            }
+                            document.getElementById('trackUpdatedText').textContent = 'Pembaruan: ' + (data.updated_at || 'Belum ada');
+                            if (data.latitude !== null && data.longitude !== null) {
+                                adminTrackMarker.setLatLng([data.latitude, data.longitude]);
+                                adminTrackMap.panTo([data.latitude, data.longitude]);
+                                document.getElementById('adminGmapsLink').href = 'https://www.google.com/maps?q=' + data.latitude + ',' + data.longitude;
+                            }
+                        })
+                        .catch(() => {});
+                }
+
+                fetchTrack();
+                if (adminTrackTimer) clearInterval(adminTrackTimer);
+                adminTrackTimer = setInterval(fetchTrack, 5000);
+            }
+
+            function closeTrackDriverModal() {
+                document.getElementById('modalTrackDriver').classList.add('hidden');
+                if (adminTrackTimer) {
+                    clearInterval(adminTrackTimer);
+                    adminTrackTimer = null;
+                }
             }
         </script>
 

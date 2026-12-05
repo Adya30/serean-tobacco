@@ -15,7 +15,7 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->isAdmin() || $user->isPetani()) {
+        if ($user->isAdmin() || $user->isPetani() || $user->isDriver()) {
             return view('admin.profile', compact('user'));
         }
 

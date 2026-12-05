@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -25,6 +26,10 @@ class DashboardController extends Controller
 
         if ($user->isCustomer()) {
             return redirect()->route('home');
+        }
+
+        if ($user->isDriver()) {
+            return redirect()->route('driver.pengiriman');
         }
 
         if ($user->isPetani()) {
@@ -371,14 +376,15 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        $transactions = Transaction::with(['items', 'user'])->latest()->get();
+        $transactions = Transaction::with(['items', 'user', 'driver'])->latest()->get();
         $bankAccounts = BankAccount::latest()->get();
+        $drivers = User::where('role', 'driver')->where('status', 'active')->orderBy('name')->get();
 
         $totalTonaseKg = (int) $transactions->sum('total_weight_kg');
         $pickUpCount = $transactions->where('fleet_type', 'pick_up')->count();
         $tambahanArmadaCount = $transactions->where('fleet_type', 'tambahan_armada')->count();
 
-        return view('admin.transaksi', compact('user', 'transactions', 'bankAccounts', 'totalTonaseKg', 'pickUpCount', 'tambahanArmadaCount'));
+        return view('admin.transaksi', compact('user', 'transactions', 'bankAccounts', 'drivers', 'totalTonaseKg', 'pickUpCount', 'tambahanArmadaCount'));
     }
 
     public function storeBank(Request $request): RedirectResponse
@@ -439,6 +445,7 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'shipping_status' => ['required', 'string', 'in:menunggu_konfirmasi,diproses,dalam_pengiriman,terkirim,dibatalkan'],
             'payment_status' => ['required', 'string', 'in:menunggu_pembayaran,lunas,dibatalkan'],
+            'driver_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'driver')],
             'tracking_number' => ['nullable', 'string', 'max:100'],
             'tracking_notes' => ['nullable', 'string'],
             'estimated_delivery' => ['nullable', 'string', 'max:100'],
@@ -447,9 +454,14 @@ class DashboardController extends Controller
             'shipping_status.in' => 'Pilihan status pengiriman tidak valid.',
             'payment_status.required' => 'Status pembayaran wajib dipilih.',
             'payment_status.in' => 'Pilihan status pembayaran tidak valid.',
+            'driver_id.exists' => 'Driver pengiriman yang dipilih tidak valid.',
             'tracking_number.max' => 'Nomor resi maksimal 100 karakter.',
             'estimated_delivery.max' => 'Estimasi tiba maksimal 100 karakter.',
         ]);
+
+        if (in_array($validated['shipping_status'], ['terkirim', 'dibatalkan'], true)) {
+            $validated['is_live_sharing'] = false;
+        }
 
         $transaction->update($validated);
 
@@ -800,5 +812,104 @@ class DashboardController extends Controller
         }
 
         return back()->with('error', 'Akun tersebut bukan petani.');
+    }
+
+    public function driverIndex(): View|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user->isAdmin()) {
+            return back()->with('error', 'Hanya administrator yang memiliki akses.');
+        }
+
+        $drivers = User::where('role', 'driver')
+            ->withCount(['deliveries as active_deliveries_count' => fn ($q) => $q->where('shipping_status', 'dalam_pengiriman')])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('admin.driver', compact('user', 'drivers'));
+    }
+
+    public function storeDriver(Request $request): RedirectResponse
+    {
+        if (! Auth::user()->isAdmin()) {
+            return back()->with('error', 'Hanya administrator yang berhak mendaftarkan akun driver.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
+        ], [
+            'name.required' => 'Nama lengkap driver wajib diisi.',
+            'name.min' => 'Nama lengkap driver minimal 3 karakter.',
+            'email.required' => 'Alamat email login wajib diisi.',
+            'email.email' => 'Format email login tidak valid.',
+            'email.unique' => 'Alamat email ini sudah terdaftar di sistem.',
+            'password.required' => 'Kata sandi akun wajib diisi.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => 'driver',
+            'phone' => $validated['phone'] ?? null,
+            'address' => $validated['address'] ?? 'Besuki, Situbondo',
+            'status' => 'active',
+        ]);
+
+        return back()->with('status', 'Akun login Driver Pengiriman baru berhasil didaftarkan.');
+    }
+
+    public function updateDriver(Request $request, User $driver): RedirectResponse
+    {
+        if (! Auth::user()->isAdmin()) {
+            return back()->with('error', 'Hanya administrator yang memiliki hak mengubah data driver.');
+        }
+
+        if ($driver->role !== 'driver') {
+            return back()->with('error', 'Pengguna yang dipilih bukan akun driver.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$driver->id],
+            'password' => ['nullable', 'string', 'min:6'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $updateData = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? $driver->phone,
+            'address' => $validated['address'] ?? $driver->address,
+        ];
+
+        if (! empty($validated['password'])) {
+            $updateData['password'] = Hash::make($validated['password']);
+        }
+
+        $driver->update($updateData);
+
+        return back()->with('status', 'Data akun Driver berhasil diperbarui.');
+    }
+
+    public function deleteDriver(User $driver): RedirectResponse
+    {
+        if (! Auth::user()->isAdmin()) {
+            return back()->with('error', 'Akses ditolak.');
+        }
+
+        if ($driver->role === 'driver') {
+            $driver->delete();
+
+            return back()->with('status', 'Data driver berhasil dihapus dari sistem.');
+        }
+
+        return back()->with('error', 'Akun tersebut bukan driver.');
     }
 }

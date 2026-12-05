@@ -19,6 +19,7 @@ class Transaction extends Model
     protected $fillable = [
         'invoice_code',
         'user_id',
+        'driver_id',
         'customer_name',
         'customer_phone',
         'customer_address',
@@ -36,6 +37,10 @@ class Transaction extends Model
         'tracking_number',
         'tracking_notes',
         'estimated_delivery',
+        'driver_latitude',
+        'driver_longitude',
+        'driver_location_updated_at',
+        'is_live_sharing',
     ];
 
     protected function casts(): array
@@ -45,12 +50,21 @@ class Transaction extends Model
             'items_subtotal' => 'integer',
             'shipping_cost' => 'integer',
             'total_price' => 'integer',
+            'driver_latitude' => 'float',
+            'driver_longitude' => 'float',
+            'driver_location_updated_at' => 'datetime',
+            'is_live_sharing' => 'boolean',
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'driver_id');
     }
 
     public function items(): HasMany

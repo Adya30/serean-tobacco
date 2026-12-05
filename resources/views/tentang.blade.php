@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Tentang Kami — Serean Tobacco Temanggung')
-@section('meta_description', 'Mengenal Serean Tobacco: dedikasi menjaga mutu, keaslian getah tembakau lereng Sumbing & Sindoro, dan kejujuran timbangan.')
+@section('title', 'Tentang Kami — Serean Tobacco Besuki Situbondo')
+@section('meta_description', 'Mengenal Serean Tobacco: dedikasi menjaga mutu, keaslian getah tembakau sentra Besuki Situbondo, dan kejujuran timbangan.')
 
 @section('content')
 
@@ -20,7 +20,7 @@
                 Menjaga Kualitas Rasa, Kejujuran Timbangan, dan Tradisi Tembakau Nusantara.
             </h1>
             <p class="text-xs sm:text-sm text-brand-muted mt-3 max-w-2xl leading-relaxed">
-                Berakar di lereng sejuk Gunung Sumbing dan Sindoro, kami mendedikasikan diri menghadirkan daun tembakau berkualitas murni langsung dari tangan petani untuk penikmat dan pengrajin di seluruh Indonesia.
+                Berakar di kawasan perkebunan Besuki, Situbondo, Jawa Timur, kami mendedikasikan diri menghadirkan daun tembakau berkualitas murni langsung dari tangan petani untuk penikmat dan pengrajin di seluruh Indonesia.
             </p>
         </div>
     </section>
@@ -46,15 +46,15 @@
                         </div>
 
                         <div class="relative rounded-3xl overflow-hidden border-2 border-brand-border shadow-xl aspect-[4/3] max-h-[380px] bg-stone-100">
-                            <img src="{{ asset('images/hero/daun-tembakau.jpg') }}" alt="Daun Tembakau Temanggung Asli" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                            <img src="{{ asset('images/hero/daun-tembakau.jpg') }}" alt="Daun Tembakau Besuki Situbondo Asli" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
                             
                             <div class="absolute bottom-0 inset-x-0 p-5 text-white">
                                 <span class="px-2.5 py-0.5 rounded-full bg-brand-gold text-brand-dark text-[10px] font-bold uppercase tracking-wider inline-block mb-1 shadow">
-                                    Sentra Temanggung
+                                    Sentra Besuki Situbondo
                                 </span>
-                                <h3 class="font-serif text-sm sm:text-base font-bold">Gunung Sumbing &amp; Sindoro</h3>
-                                <p class="text-xs text-stone-200 mt-0.5">Karakter rasa gurih kental berkat tanah vulkanik subur dan udara sejuk pegunungan.</p>
+                                <h3 class="font-serif text-sm sm:text-base font-bold">Besuki, Situbondo</h3>
+                                <p class="text-xs text-stone-200 mt-0.5">Karakter rasa gurih kental berkat tanah aluvial subur dan iklim ideal kawasan Besuki Situbondo.</p>
                             </div>
                         </div>
 
@@ -70,7 +70,7 @@
 
                     <div class="space-y-4 text-xs sm:text-sm text-brand-muted leading-relaxed">
                         <p>
-                            <strong class="text-brand-espresso font-semibold">Serean Tobacco</strong> lahir dari kecintaan mendalam terhadap kekayaan tradisi tembakau di Temanggung, Jawa Tengah—kawasan yang sejak berabad-abad diakui sebagai jantung penghasil tembakau terbaik di Nusantara.
+                            <strong class="text-brand-espresso font-semibold">Serean Tobacco</strong> lahir dari kecintaan mendalam terhadap kekayaan tradisi tembakau di Besuki, Situbondo, Jawa Timur—kawasan yang sejak berabad-abad diakui sebagai jantung penghasil tembakau terbaik di Nusantara.
                         </p>
                         <p>
                             Kami memahami bahwa kualitas rokok tingwe, lintingan rumahan, hingga cerutu bermutu tinggi sangat ditentukan oleh bahan baku yang jujur. Oleh karena itu, kami menerapkan standar pascapanen yang ketat: dari pemilihan daun pada kematangan optimal, perajangan presisi menggunakan mesin modern, hingga pengeringan alami di atas widig bambu yang menjaga kadar air stabil di kisaran 12–14%.
@@ -236,7 +236,7 @@
                 Siap Menemukan Karakter Tembakau Pilihan untuk Racikan Anda?
             </h2>
             <p class="text-xs sm:text-sm text-stone-300 max-w-xl mx-auto mt-3 leading-relaxed">
-                Dari Virginia Flue-Cured yang harum lembut hingga Srintil kasta tertinggi lereng Sumbing, kami siap melayani pesanan eceran maupun partai besar.
+                Dari Tembakau Opot (Besuki Na-Oogst) yang harum berkarakter hingga Samporis, Marakot, dan Baleno khas Besuki Situbondo, kami siap melayani pesanan eceran maupun partai besar.
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3 pt-6">
                 <a href="{{ route('produk') }}" class="px-6 py-3 rounded-full bg-brand-gold text-brand-dark font-bold text-xs sm:text-sm hover:bg-amber-400 transition-all shadow-lg inline-flex items-center gap-2">

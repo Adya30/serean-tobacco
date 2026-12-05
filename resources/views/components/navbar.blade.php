@@ -9,7 +9,7 @@
                         Serean Tobacco
                     </span>
                     <span class="text-[9px] sm:text-[10px] text-brand-muted tracking-wider uppercase mt-0.5">
-                        Temanggung • Nusantara
+                        Besuki Situbondo • Nusantara
                     </span>
                 </div>
             </a>
@@ -50,14 +50,14 @@
                             <div class="px-4 py-2 border-b border-stone-100">
                                 <p class="text-xs font-bold text-brand-espresso truncate">{{ Auth::user()->name }}</p>
                                 <span class="text-[10px] text-brand-gold uppercase tracking-wider font-semibold">
-                                    {{ Auth::user()->isAdmin() ? 'Administrator' : (Auth::user()->isPetani() ? 'Petani' : 'Customer') }}
+                                    {{ Auth::user()->isAdmin() ? 'Administrator' : (Auth::user()->isPetani() ? 'Petani' : (Auth::user()->isDriver() ? 'Driver' : 'Customer')) }}
                                 </span>
                             </div>
 
-                            @if (Auth::user()->isAdmin() || Auth::user()->isPetani())
+                            @if (Auth::user()->isAdmin() || Auth::user()->isPetani() || Auth::user()->isDriver())
                                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-brand-espresso hover:bg-stone-50 hover:text-brand-gold transition-colors">
                                     <i class="fa-solid fa-gauge text-brand-gold text-xs"></i>
-                                    <span>Panel Dashboard</span>
+                                    <span>{{ Auth::user()->isDriver() ? 'Panel Pengiriman' : 'Panel Dashboard' }}</span>
                                 </a>
                             @endif
 
@@ -126,9 +126,9 @@
                 <a href="{{ route('keranjang') }}" class="mobile-link block text-base font-semibold {{ request()->routeIs('keranjang') ? 'text-brand-gold font-bold' : 'text-brand-espresso' }} py-2 border-b border-stone-100">
                     <i class="fa-solid fa-cart-shopping text-brand-gold mr-2.5 text-sm"></i> Keranjang Belanja <span class="ml-2 px-2 py-0.5 rounded-full text-xs bg-brand-gold text-white font-bold">3</span>
                 </a>
-                @if (Auth::user()->isAdmin() || Auth::user()->isPetani())
+                @if (Auth::user()->isAdmin() || Auth::user()->isPetani() || Auth::user()->isDriver())
                     <a href="{{ route('dashboard') }}" class="mobile-link block text-base font-semibold text-brand-espresso py-2 border-b border-stone-100">
-                        <i class="fa-solid fa-gauge text-brand-gold mr-2.5 text-sm"></i> Panel Dashboard
+                        <i class="fa-solid fa-gauge text-brand-gold mr-2.5 text-sm"></i> {{ Auth::user()->isDriver() ? 'Panel Pengiriman' : 'Panel Dashboard' }}
                     </a>
                 @endif
                 <a href="{{ route('profile') }}" class="mobile-link block text-base font-semibold {{ request()->routeIs('profile') ? 'text-brand-gold font-bold' : 'text-brand-espresso' }} py-2 border-b border-stone-100">

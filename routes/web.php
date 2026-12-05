@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CustomerTransactionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DriverDeliveryController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Product;
 use Illuminate\Http\Request;
@@ -64,15 +65,27 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::get('/transaksi/{transaction}/lokasi', [DriverDeliveryController::class, 'getTransactionLocation'])->name('transaksi.lokasi');
+
+    Route::middleware('role:admin,petani,driver')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    });
 
     Route::middleware('role:admin,petani')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/panen', [DashboardController::class, 'panenIndex'])->name('dashboard.panen');
         Route::post('/dashboard/panen', [DashboardController::class, 'storePanen'])->name('dashboard.panen.store');
         Route::get('/dashboard/rekomendasi-tanam', [DashboardController::class, 'rekomendasiTanamIndex'])->name('dashboard.rekomendasi-tanam');
         Route::get('/dashboard/jadwal-tanam', [DashboardController::class, 'jadwalIndex'])->name('dashboard.jadwal');
         Route::post('/dashboard/jadwal-tanam', [DashboardController::class, 'storeJadwal'])->name('dashboard.jadwal.store');
         Route::put('/dashboard/jadwal-tanam/{jadwal}', [DashboardController::class, 'updateJadwal'])->name('dashboard.jadwal.update');
+    });
+
+    Route::middleware('role:driver')->group(function () {
+        Route::get('/pengiriman', [DriverDeliveryController::class, 'index'])->name('driver.pengiriman');
+        Route::post('/pengiriman/{transaction}/mulai', [DriverDeliveryController::class, 'startDelivery'])->name('driver.pengiriman.start');
+        Route::post('/pengiriman/{transaction}/selesai', [DriverDeliveryController::class, 'completeDelivery'])->name('driver.pengiriman.complete');
+        Route::put('/pengiriman/{transaction}/catatan', [DriverDeliveryController::class, 'updateNotes'])->name('driver.pengiriman.notes');
+        Route::post('/pengiriman/lokasi', [DriverDeliveryController::class, 'updateLocation'])->name('driver.pengiriman.location');
     });
 
     Route::middleware('role:admin')->group(function () {
@@ -82,6 +95,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/dashboard/petani', [DashboardController::class, 'storePetani'])->name('dashboard.petani.store');
         Route::put('/dashboard/petani/{petani}', [DashboardController::class, 'updatePetani'])->name('dashboard.petani.update');
         Route::delete('/dashboard/petani/{petani}', [DashboardController::class, 'deletePetani'])->name('dashboard.petani.delete');
+
+        Route::get('/dashboard/driver', [DashboardController::class, 'driverIndex'])->name('dashboard.driver');
+        Route::post('/dashboard/driver', [DashboardController::class, 'storeDriver'])->name('dashboard.driver.store');
+        Route::put('/dashboard/driver/{driver}', [DashboardController::class, 'updateDriver'])->name('dashboard.driver.update');
+        Route::delete('/dashboard/driver/{driver}', [DashboardController::class, 'deleteDriver'])->name('dashboard.driver.delete');
 
         Route::get('/dashboard/stok', [DashboardController::class, 'stokIndex'])->name('dashboard.stok');
         Route::post('/dashboard/stok', [DashboardController::class, 'storeStok'])->name('dashboard.stok.store');

@@ -121,7 +121,7 @@
                     </div>
 
                     <p class="text-stone-300 text-xs sm:text-sm leading-relaxed max-w-lg">
-                        Sentra pengolahan dan perdagangan daun tembakau pilihan Nusantara. Menyediakan perajangan presisi, pengeringan teratur, dan hasil panen berkualitas dari sentra Temanggung dan nusantara.
+                        Sentra pengolahan dan perdagangan daun tembakau pilihan Nusantara. Menyediakan perajangan presisi, pengeringan teratur, dan hasil panen berkualitas dari sentra Besuki Situbondo dan Nusantara.
                     </p>
                 </div>
 

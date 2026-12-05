@@ -108,6 +108,10 @@ class AuthController extends Controller
 
     protected function redirectBasedOnRole(User $user): RedirectResponse
     {
+        if ($user->isDriver()) {
+            return redirect()->route('driver.pengiriman')->with('status', 'Selamat datang kembali, '.$user->name.'!');
+        }
+
         if ($user->isAdmin() || $user->isPetani()) {
             return redirect()->route('dashboard')->with('status', 'Selamat datang kembali, '.$user->name.'!');
         }

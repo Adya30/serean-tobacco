@@ -51,7 +51,7 @@ class CustomerTransactionController extends Controller
             abort(403, 'Akses data transaksi tidak sah.');
         }
 
-        $transaction->load('items.product');
+        $transaction->load(['items.product', 'driver']);
         $bankAccounts = BankAccount::where('is_active', true)->latest()->get();
 
         return view('customer.detail_transaksi', compact('user', 'transaction', 'bankAccounts'));

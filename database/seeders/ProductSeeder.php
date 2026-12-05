@@ -36,7 +36,7 @@ class ProductSeeder extends Seeder
                 'price_per_kg' => 85000,
                 'stock_kg' => 380,
                 'moisture_content' => 'Rajang Halus',
-                'image' => 'images/products/temanggung-dark.jpg',
+                'image' => 'images/products/besuki-situbondo.jpg',
                 'is_featured' => true,
                 'is_active' => true,
             ],

@@ -53,10 +53,25 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $this->call(ProductSeeder::class);
+        $driver = User::updateOrCreate(
+            ['email' => 'driver@sereantobacco.com'],
+            [
+                'name' => 'Pak Joko (Driver)',
+                'password' => Hash::make('password'),
+                'role' => 'driver',
+                'phone' => '0813-5555-7788',
+                'address' => 'Sentra Gudang Sortir Banyuglugur, Besuki, Situbondo',
+                'status' => 'active',
+            ]
+        );
+
+        $this->call([
+            ProductSeeder::class,
+            TransactionSeeder::class,
+        ]);
 
         if ($this->command) {
-            $this->command->info('Database berhasil di-seed! 1 akun admin, 1 akun petani, 1 akun customer, dan 4 produk siap digunakan.');
+            $this->command->info('Database berhasil di-seed! 1 admin, 1 petani, 1 customer, 1 driver, 4 produk, dan 100 transaksi penjualan siap digunakan.');
         }
     }
 }

@@ -101,7 +101,7 @@
                                 <i class="fa-solid fa-location-dot text-brand-gold text-base mt-0.5"></i>
                                 <div>
                                     <strong class="text-brand-espresso">Catatan Pelacakan Pengiriman:</strong>
-                                    <p class="text-brand-muted mt-0.5 leading-relaxed">
+                                    <p id="trackingNotesDisplay" class="text-brand-muted mt-0.5 leading-relaxed">
                                         {{ $transaction->tracking_notes ?? 'Pesanan Anda sedang dipersiapkan oleh tim logistik gudang sentra.' }}
                                     </p>
                                     @if ($transaction->estimated_delivery)
@@ -110,6 +110,123 @@
                                 </div>
                             </div>
                         </div>
+
+                        @if ($transaction->shipping_status === 'dalam_pengiriman')
+                            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+                            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+                            <div class="mt-4 p-4 sm:p-5 rounded-2xl bg-blue-50/50 border border-blue-200 space-y-3 text-xs">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-sm shrink-0">
+                                            <i class="fa-solid fa-truck-fast"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-bold text-brand-espresso text-xs sm:text-sm">
+                                                Lokasi Live Driver: <span id="driverNameDisplay">{{ $transaction->driver?->name ?? 'Driver Sentra' }}</span>
+                                            </h4>
+                                            <p class="text-[11px] text-brand-muted" id="driverTimeDisplay">
+                                                @if ($transaction->driver_location_updated_at)
+                                                    Diperbarui {{ $transaction->driver_location_updated_at->diffForHumans() }}
+                                                @else
+                                                    Menunggu driver mengaktifkan live share lokasi...
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center gap-2">
+                                        <span id="customerLiveBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border {{ $transaction->is_live_sharing ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-stone-100 text-stone-600 border-stone-200' }}">
+                                            <span id="customerLiveDot" class="w-2 h-2 rounded-full {{ $transaction->is_live_sharing ? 'bg-emerald-500 animate-pulse' : 'bg-stone-400' }}"></span>
+                                            <span id="customerLiveText">{{ $transaction->is_live_sharing ? 'Live GPS Aktif' : 'Menunggu GPS' }}</span>
+                                        </span>
+
+                                        @if ($transaction->driver?->phone)
+                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $transaction->driver->phone) }}" target="_blank" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold inline-flex items-center gap-1">
+                                                <i class="fa-brands fa-whatsapp"></i>
+                                                <span>Hubungi Driver</span>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div id="customerTrackingMap" class="w-full h-64 rounded-xl border border-blue-200 bg-stone-100 z-10"></div>
+
+                                <div class="flex items-center justify-between text-[11px] text-brand-muted">
+                                    <span class="font-mono" id="customerCoordText">
+                                        @if ($transaction->driver_latitude !== null && $transaction->driver_longitude !== null)
+                                            Koordinat: {{ number_format($transaction->driver_latitude, 5) }}, {{ number_format($transaction->driver_longitude, 5) }}
+                                        @else
+                                            Titik awal: Gudang Sentra Besuki, Situbondo
+                                        @endif
+                                    </span>
+                                    <a id="gmapsLink" href="{{ ($transaction->driver_latitude !== null && $transaction->driver_longitude !== null) ? 'https://www.google.com/maps?q='.$transaction->driver_latitude.','.$transaction->driver_longitude : 'https://www.google.com/maps?q=-7.7325,113.6885' }}" target="_blank" rel="noopener noreferrer" class="text-brand-gold font-bold hover:underline inline-flex items-center gap-1">
+                                        <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+                                        <span>Buka di Google Maps</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <script>
+                                (function () {
+                                    const initLat = {{ $transaction->driver_latitude ?? -7.7325 }};
+                                    const initLng = {{ $transaction->driver_longitude ?? 113.6885 }};
+                                    const map = L.map('customerTrackingMap').setView([initLat, initLng], 13);
+
+                                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                        maxZoom: 19,
+                                        attribution: '&copy; OpenStreetMap'
+                                    }).addTo(map);
+
+                                    const marker = L.marker([initLat, initLng]).addTo(map)
+                                        .bindPopup('<strong>{{ addslashes($transaction->driver?->name ?? "Driver Sentra") }}</strong><br>Sedang mengantar pesanan')
+                                        .openPopup();
+
+                                    function pollDriverLocation() {
+                                        fetch('{{ route('transaksi.lokasi', $transaction->id) }}', {
+                                            headers: { 'Accept': 'application/json' }
+                                        })
+                                        .then(res => res.ok ? res.json() : null)
+                                        .then(data => {
+                                            if (!data) return;
+
+                                            const badge = document.getElementById('customerLiveBadge');
+                                            const dot = document.getElementById('customerLiveDot');
+                                            const text = document.getElementById('customerLiveText');
+
+                                            if (data.is_live_sharing) {
+                                                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200';
+                                                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                                                text.textContent = 'Live GPS Aktif';
+                                            } else {
+                                                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border bg-stone-100 text-stone-600 border-stone-200';
+                                                dot.className = 'w-2 h-2 rounded-full bg-stone-400';
+                                                text.textContent = 'Menunggu GPS';
+                                            }
+
+                                            if (data.driver_name) {
+                                                document.getElementById('driverNameDisplay').textContent = data.driver_name;
+                                            }
+                                            if (data.updated_at) {
+                                                document.getElementById('driverTimeDisplay').textContent = 'Diperbarui ' + data.updated_at;
+                                            }
+                                            if (data.tracking_notes) {
+                                                document.getElementById('trackingNotesDisplay').textContent = data.tracking_notes;
+                                            }
+                                            if (data.latitude !== null && data.longitude !== null) {
+                                                marker.setLatLng([data.latitude, data.longitude]);
+                                                map.panTo([data.latitude, data.longitude]);
+                                                document.getElementById('customerCoordText').textContent = 'Koordinat: ' + Number(data.latitude).toFixed(5) + ', ' + Number(data.longitude).toFixed(5);
+                                                document.getElementById('gmapsLink').href = 'https://www.google.com/maps?q=' + data.latitude + ',' + data.longitude;
+                                            }
+                                        })
+                                        .catch(() => {});
+                                    }
+
+                                    setInterval(pollDriverLocation, 5000);
+                                })();
+                            </script>
+                        @endif
                     @endif
                 </div>
 
