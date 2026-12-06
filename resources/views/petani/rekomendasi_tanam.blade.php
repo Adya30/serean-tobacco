@@ -4,6 +4,88 @@
 @section('page_title', 'Rekomendasi Tanam Tembakau')
 
 @section('content')
+    <div class="bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-border pb-4">
+            <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-brand-gold border border-brand-gold/30 mb-1">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Rekomendasi Tanam Berbasis Peramalan (Exponential Smoothing α = {{ number_format($alpha, 1) }})</span>
+                </span>
+                <h3 class="font-serif font-bold text-lg text-brand-espresso">Konversi Proyeksi Permintaan ke Rencana Tanam</h3>
+                <p class="text-xs text-brand-muted mt-0.5">
+                    Proyeksi total permintaan periode <strong>{{ $forecastOverall['next_period_label'] }}</strong>: <strong>{{ number_format($forecastOverall['next_forecast_kg'], 1) }} Kg</strong> (MAPE: {{ number_format($forecastOverall['mape'], 1) }}%).
+                </p>
+            </div>
+
+            <form method="GET" action="{{ route('dashboard.rekomendasi-tanam') }}" class="flex items-center gap-2 text-xs shrink-0">
+                <label for="rekomAlpha" class="font-semibold text-brand-espresso">Smoothing α:</label>
+                <select id="rekomAlpha" name="alpha" onchange="this.form.submit()" class="px-3 py-1.5 rounded-xl border border-brand-border bg-brand-surface font-bold text-brand-espresso focus:outline-none focus:border-brand-gold cursor-pointer">
+                    @foreach ([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] as $a)
+                        <option value="{{ $a }}" {{ abs($alpha - $a) < 0.05 ? 'selected' : '' }}>{{ number_format($a, 1) }}</option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
+
+        <div class="overflow-x-auto no-scrollbar">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-brand-surface border-b border-brand-border text-brand-muted font-bold uppercase tracking-wider text-[10px]">
+                    <tr>
+                        <th class="py-3 px-3">Varietas / Produk</th>
+                        <th class="py-3 px-3 text-right">Proyeksi Permintaan</th>
+                        <th class="py-3 px-3 text-right">Stok Gudang</th>
+                        <th class="py-3 px-3 text-right">Kebutuhan Tanam</th>
+                        <th class="py-3 px-3 text-center">Estimasi Luas Lahan</th>
+                        <th class="py-3 px-3">Rekomendasi Jadwal Tanam</th>
+                        <th class="py-3 px-3 text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-brand-border">
+                    @forelse ($varietyPlans as $plan)
+                        @php
+                            $prioBadge = match($plan['priority_status']) {
+                                'Prioritas Tinggi' => 'bg-red-50 text-red-700 border-red-200',
+                                'Perlu Penanaman' => 'bg-amber-50 text-amber-700 border-amber-200',
+                                default => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            };
+                        @endphp
+                        <tr class="hover:bg-brand-surface/60">
+                            <td class="py-3 px-3">
+                                <strong class="text-brand-espresso block">{{ $plan['product_name'] }}</strong>
+                                <span class="text-[11px] text-brand-muted">Produktivitas: {{ number_format($plan['yield_per_ha_kg']) }} Kg/Ha • {{ $plan['hst_days'] }} HST</span>
+                            </td>
+                            <td class="py-3 px-3 text-right font-mono font-bold text-brand-espresso">
+                                {{ number_format($plan['forecast_demand_kg'], 1) }} Kg
+                            </td>
+                            <td class="py-3 px-3 text-right font-mono text-stone-600">
+                                {{ number_format($plan['current_stock_kg']) }} Kg
+                            </td>
+                            <td class="py-3 px-3 text-right font-mono font-bold {{ $plan['production_deficit_kg'] > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                {{ number_format($plan['production_deficit_kg']) }} Kg
+                            </td>
+                            <td class="py-3 px-3 text-center font-serif font-extrabold text-sm text-brand-gold">
+                                {{ number_format($plan['recommended_land_ha'], 2) }} Ha
+                            </td>
+                            <td class="py-3 px-3 text-[11px]">
+                                <span class="block text-brand-espresso font-semibold">Semai: {{ \Carbon\Carbon::parse($plan['recommended_seeding_date'])->isoFormat('D MMM Y') }}</span>
+                                <span class="block text-brand-muted">Tanam: {{ \Carbon\Carbon::parse($plan['recommended_planting_date'])->isoFormat('D MMM Y') }} &rarr; Panen: {{ \Carbon\Carbon::parse($plan['estimated_harvest_date'])->isoFormat('D MMM Y') }}</span>
+                            </td>
+                            <td class="py-3 px-3 text-center">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border {{ $prioBadge }}">
+                                    {{ $plan['priority_status'] }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-8 text-center text-brand-muted">Belum ada data varietas untuk dihitung peramalannya.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <div class="space-y-4">
         <div class="flex items-center justify-between">
             <div>

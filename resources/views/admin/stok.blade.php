@@ -46,6 +46,43 @@
         </div>
     </div>
 
+    @if ($stockAlerts->isNotEmpty())
+        <div class="bg-white rounded-3xl border border-amber-300 shadow-sm p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-brand-border pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-serif font-bold text-sm sm:text-base text-brand-espresso">Peringatan Otomatis Batas Stok ({{ $stockAlerts->count() }})</h3>
+                        <p class="text-[11px] text-brand-muted">Deteksi otomatis Safety Stock, Reorder Point (ROP), dan Overstock.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+                @foreach ($stockAlerts as $alert)
+                    <div class="p-3 rounded-2xl bg-brand-surface border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-start gap-2.5">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 {{ $alert->badgeClass() }}">
+                                {{ $alert->badgeLabel() }}
+                            </span>
+                            <span class="text-brand-espresso font-medium">{{ $alert->message }}</span>
+                        </div>
+                        @if (Auth::user()->isAdmin())
+                            <form action="{{ route('dashboard.stok.alerts.resolve', $alert->id) }}" method="POST" class="shrink-0">
+                                @csrf
+                                <button type="submit" class="px-3 py-1 rounded-full bg-white border border-brand-border hover:border-brand-gold text-[11px] font-bold text-brand-espresso cursor-pointer">
+                                    Tandai Ditangani
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="bg-white rounded-3xl border border-brand-border shadow-sm overflow-hidden">
         <div class="block sm:hidden divide-y divide-brand-border">
             @forelse ($products as $product)
@@ -134,8 +171,23 @@
                                 </span>
                             </td>
                             <td class="py-3.5 px-3 sm:px-4 text-center">
-                                <span class="font-serif font-bold text-sm {{ $product->stock_kg > 100 ? 'text-emerald-700' : 'text-amber-600' }}">
+                                @php
+                                    $stStatus = $product->stockStatus();
+                                    $stBadge = match($stStatus) {
+                                        'safety_stock' => ['Kritis (Safety)', 'bg-red-50 text-red-700 border-red-200'],
+                                        'reorder_point' => ['Reorder Point', 'bg-amber-50 text-amber-700 border-amber-200'],
+                                        'overstock' => ['Overstock', 'bg-sky-50 text-sky-700 border-sky-200'],
+                                        default => ['Aman', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                                    };
+                                @endphp
+                                <span class="font-serif font-bold text-sm {{ $stStatus === 'safety_stock' ? 'text-red-700' : ($stStatus === 'reorder_point' ? 'text-amber-600' : 'text-emerald-700') }} block">
                                     {{ number_format($product->stock_kg) }} Kg
+                                </span>
+                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold border {{ $stBadge[1] }}">
+                                    {{ $stBadge[0] }}
+                                </span>
+                                <span class="block text-[9px] text-stone-400 mt-0.5">
+                                    SS: {{ $product->safety_stock_kg ?? 100 }} • ROP: {{ $product->reorder_point_kg ?? 180 }}
                                 </span>
                             </td>
                             <td class="py-3.5 px-3 sm:px-4 text-center text-stone-600 whitespace-nowrap">
@@ -248,6 +300,21 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold text-brand-espresso mb-1">Safety Stock (Kg)</label>
+                            <input type="number" name="safety_stock_kg" value="100" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-brand-espresso mb-1">Reorder Point / ROP (Kg)</label>
+                            <input type="number" name="reorder_point_kg" value="180" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-brand-espresso mb-1">Maks. Overstock (Kg)</label>
+                            <input type="number" name="max_stock_kg" value="800" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block font-semibold text-brand-espresso mb-1">Asal Wilayah / Kebun</label>
                         <input type="text" name="origin" placeholder="Sentra Banyuglugur, Situbondo" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
@@ -320,6 +387,21 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold text-brand-espresso mb-1">Safety Stock (Kg)</label>
+                            <input type="number" id="edit_safety_stock_kg" name="safety_stock_kg" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-brand-espresso mb-1">Reorder Point / ROP (Kg)</label>
+                            <input type="number" id="edit_reorder_point_kg" name="reorder_point_kg" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-brand-espresso mb-1">Maks. Overstock (Kg)</label>
+                            <input type="number" id="edit_max_stock_kg" name="max_stock_kg" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block font-semibold text-brand-espresso mb-1">Asal Wilayah / Kebun</label>
                         <input type="text" id="edit_origin" name="origin" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-surface focus:bg-white focus:outline-none focus:border-brand-gold text-sm transition-colors">
@@ -350,6 +432,9 @@
                 document.getElementById('edit_variety').value = product.variety;
                 document.getElementById('edit_grade').value = product.grade || 'CW';
                 document.getElementById('edit_stock_kg').value = product.stock_kg;
+                document.getElementById('edit_safety_stock_kg').value = product.safety_stock_kg ?? 100;
+                document.getElementById('edit_reorder_point_kg').value = product.reorder_point_kg ?? 180;
+                document.getElementById('edit_max_stock_kg').value = product.max_stock_kg ?? 800;
                 document.getElementById('edit_moisture').value = (product.moisture_content === 'Rajang Kasar') ? 'Rajang Kasar' : 'Rajang Halus';
                 document.getElementById('edit_price').value = product.price_per_kg;
                 document.getElementById('edit_origin').value = product.origin || '';

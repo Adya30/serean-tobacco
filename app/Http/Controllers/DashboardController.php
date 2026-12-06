@@ -6,9 +6,13 @@ use App\Models\BankAccount;
 use App\Models\Harvest;
 use App\Models\PlantingSchedule;
 use App\Models\Product;
+use App\Models\StockAlert;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\DemandForecastService;
+use App\Services\StockMonitorService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +24,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View|RedirectResponse
+    public function index(Request $request, StockMonitorService $stockMonitor, DemandForecastService $forecastService): View|RedirectResponse
     {
         $user = Auth::user();
 
@@ -93,7 +97,13 @@ class DashboardController extends Controller
         $dbSales = (int) Transaction::where('payment_status', 'lunas')->sum('total_price');
         $totalPenjualan = $dbSales > 0 ? $dbSales : 148500000;
 
-        $prediksiPenjualan = (int) round($totalPenjualan * 1.178);
+        $alpha = (float) $request->query('alpha', 0.3);
+        $forecastOverall = $forecastService->forecastOverall($alpha, 6);
+        $prediksiPenjualan = $forecastOverall['next_forecast_revenue'] > 0
+            ? $forecastOverall['next_forecast_revenue']
+            : (int) round($totalPenjualan * 1.178);
+
+        $stockAlerts = $stockMonitor->evaluateAll();
 
         $topTembakau = [
             [
@@ -148,10 +158,10 @@ class DashboardController extends Controller
             'total_transaksi' => Transaction::count(),
         ];
 
-        return view('admin.index', compact('user', 'petanis', 'stats', 'topTembakau', 'recentTransactions', 'recentHarvests'));
+        return view('admin.index', compact('user', 'petanis', 'stats', 'topTembakau', 'recentTransactions', 'recentHarvests', 'forecastOverall', 'stockAlerts'));
     }
 
-    public function stokIndex(): View|RedirectResponse
+    public function stokIndex(StockMonitorService $stockMonitor): View|RedirectResponse
     {
         $user = Auth::user();
         if ($user->isCustomer()) {
@@ -160,17 +170,22 @@ class DashboardController extends Controller
 
         $products = Product::orderBy('created_at', 'desc')->get();
         $totalStokKg = (int) $products->sum('stock_kg');
+        $stockAlerts = $stockMonitor->evaluateAll();
 
-        return view('admin.stok', compact('user', 'products', 'totalStokKg'));
+        return view('admin.stok', compact('user', 'products', 'totalStokKg', 'stockAlerts'));
     }
 
-    public function storeStok(Request $request): RedirectResponse
+    public function storeStok(Request $request, StockMonitorService $stockMonitor): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'variety' => ['required', 'string', 'max:255'],
             'grade' => ['required', 'string', 'max:100'],
             'stock_kg' => ['required', 'integer', 'min:0'],
+            'safety_stock_kg' => ['nullable', 'integer', 'min:0'],
+            'reorder_point_kg' => ['nullable', 'integer', 'min:0'],
+            'max_stock_kg' => ['nullable', 'integer', 'min:0'],
+            'lead_time_days' => ['nullable', 'integer', 'min:1', 'max:90'],
             'moisture_content' => ['nullable', 'string', 'in:Rajang Halus,Rajang Kasar'],
             'origin' => ['nullable', 'string', 'max:255'],
             'price_per_kg' => ['required', 'integer', 'min:0'],
@@ -197,12 +212,16 @@ class DashboardController extends Controller
             $counter++;
         }
 
-        Product::create([
+        $product = Product::create([
             'name' => $validated['name'],
             'slug' => $slug,
             'variety' => $validated['variety'],
             'grade' => $validated['grade'],
             'stock_kg' => $validated['stock_kg'],
+            'safety_stock_kg' => $validated['safety_stock_kg'] ?? 100,
+            'reorder_point_kg' => $validated['reorder_point_kg'] ?? 180,
+            'max_stock_kg' => $validated['max_stock_kg'] ?? 800,
+            'lead_time_days' => $validated['lead_time_days'] ?? 7,
             'moisture_content' => $validated['moisture_content'] ?? 'Rajang Halus',
             'origin' => $validated['origin'] ?? 'Situbondo, Jawa Timur',
             'price_per_kg' => $validated['price_per_kg'],
@@ -212,16 +231,22 @@ class DashboardController extends Controller
             'is_featured' => true,
         ]);
 
+        $stockMonitor->evaluateProduct($product);
+
         return back()->with('status', 'Data stok tembakau berhasil dicatat dan disimpan ke gudang sentra.');
     }
 
-    public function updateStok(Request $request, Product $product): RedirectResponse
+    public function updateStok(Request $request, Product $product, StockMonitorService $stockMonitor): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'variety' => ['required', 'string', 'max:255'],
             'grade' => ['required', 'string', 'max:100'],
             'stock_kg' => ['required', 'integer', 'min:0'],
+            'safety_stock_kg' => ['nullable', 'integer', 'min:0'],
+            'reorder_point_kg' => ['nullable', 'integer', 'min:0'],
+            'max_stock_kg' => ['nullable', 'integer', 'min:0'],
+            'lead_time_days' => ['nullable', 'integer', 'min:1', 'max:90'],
             'moisture_content' => ['nullable', 'string', 'in:Rajang Halus,Rajang Kasar'],
             'origin' => ['nullable', 'string', 'max:255'],
             'price_per_kg' => ['required', 'integer', 'min:0'],
@@ -241,6 +266,7 @@ class DashboardController extends Controller
         ]);
 
         $product->update($validated);
+        $stockMonitor->evaluateProduct($product->fresh());
 
         return back()->with('status', 'Data stok tembakau berhasil diperbarui.');
     }
@@ -264,7 +290,7 @@ class DashboardController extends Controller
         return view('admin.katalog', compact('user', 'products'));
     }
 
-    public function storeKatalog(Request $request): RedirectResponse
+    public function storeKatalog(Request $request, StockMonitorService $stockMonitor): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:255'],
@@ -307,7 +333,7 @@ class DashboardController extends Controller
             $imagePath = $request->file('image')->store('products', 'public');
         }
 
-        Product::create([
+        $product = Product::create([
             'name' => $validated['name'],
             'slug' => $slug,
             'variety' => $validated['variety'],
@@ -323,10 +349,12 @@ class DashboardController extends Controller
             'is_featured' => true,
         ]);
 
+        $stockMonitor->evaluateProduct($product);
+
         return back()->with('status', 'Produk tembakau baru berhasil ditambahkan ke katalog etalase.');
     }
 
-    public function updateKatalog(Request $request, Product $product): RedirectResponse
+    public function updateKatalog(Request $request, Product $product, StockMonitorService $stockMonitor): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:255'],
@@ -365,6 +393,7 @@ class DashboardController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
         $product->update($validated);
+        $stockMonitor->evaluateProduct($product->fresh());
 
         return back()->with('status', 'Data katalog barang berhasil diperbarui.');
     }
@@ -534,14 +563,76 @@ class DashboardController extends Controller
         return back()->with('status', 'Data hasil panen berhasil dicatat dan masuk ke sistem penerimaan gudang.');
     }
 
-    public function rekomendasiTanamIndex(): View|RedirectResponse
+    public function rekomendasiTanamIndex(Request $request, DemandForecastService $forecastService): View|RedirectResponse
     {
         $user = Auth::user();
         if ($user->isCustomer()) {
             return redirect()->route('home');
         }
 
-        return view('petani.rekomendasi_tanam', compact('user'));
+        $alpha = (float) $request->query('alpha', 0.3);
+        $forecastOverall = $forecastService->forecastOverall($alpha, 6);
+        $varietyPlans = $forecastService->forecastAndPlanByVariety($alpha, 6);
+
+        return view('petani.rekomendasi_tanam', compact('user', 'forecastOverall', 'varietyPlans', 'alpha'));
+    }
+
+    public function stockAlertsApi(StockMonitorService $stockMonitor): JsonResponse
+    {
+        if (! Auth::user()->isAdmin()) {
+            abort(403);
+        }
+
+        $alerts = $stockMonitor->evaluateAll();
+
+        return response()->json([
+            'count' => $alerts->count(),
+            'alerts' => $alerts->map(fn (StockAlert $alert) => [
+                'id' => $alert->id,
+                'product_id' => $alert->product_id,
+                'product_name' => $alert->product?->name,
+                'alert_type' => $alert->alert_type,
+                'badge_label' => $alert->badgeLabel(),
+                'stock_kg' => $alert->stock_kg,
+                'threshold_kg' => $alert->threshold_kg,
+                'message' => $alert->message,
+                'created_at' => $alert->created_at?->diffForHumans(),
+            ]),
+        ]);
+    }
+
+    public function resolveStockAlert(Request $request, StockAlert $stockAlert): RedirectResponse|JsonResponse
+    {
+        if (! Auth::user()->isAdmin()) {
+            abort(403);
+        }
+
+        $stockAlert->update([
+            'is_resolved' => true,
+            'resolved_at' => now(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'resolved']);
+        }
+
+        return back()->with('status', 'Peringatan stok ditandai selesai.');
+    }
+
+    public function forecastApi(Request $request, DemandForecastService $forecastService): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user->isAdmin() && ! $user->isPetani()) {
+            abort(403);
+        }
+
+        $alpha = (float) $request->query('alpha', 0.3);
+        $months = (int) $request->query('months', 6);
+
+        return response()->json([
+            'overall' => $forecastService->forecastOverall($alpha, $months),
+            'varieties' => $forecastService->forecastAndPlanByVariety($alpha, $months),
+        ]);
     }
 
     public function jadwalIndex(): View|RedirectResponse

@@ -54,6 +54,75 @@
         </div>
     </div>
 
+    <div class="bg-white rounded-3xl border border-brand-border shadow-sm p-6 sm:p-7 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-border pb-4">
+            <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-brand-gold border border-brand-gold/30 mb-1">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Single Exponential Smoothing (α = {{ number_format($forecastOverall['alpha'], 1) }})</span>
+                </span>
+                <h3 class="font-serif font-bold text-base sm:text-lg text-brand-espresso tracking-tight">
+                    Peramalan Permintaan Periode {{ $forecastOverall['next_period_label'] }}
+                </h3>
+                <p class="text-xs text-brand-muted mt-0.5">
+                    Dihitung dari data historis {{ $forecastOverall['months'] }} bulan terakhir • MAD: <strong>{{ number_format($forecastOverall['mad'], 1) }} Kg</strong> • MAPE: <strong>{{ number_format($forecastOverall['mape'], 1) }}%</strong>
+                </p>
+            </div>
+
+            <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2 text-xs shrink-0">
+                <label for="alphaSelect" class="font-semibold text-brand-espresso">Parameter α:</label>
+                <select id="alphaSelect" name="alpha" onchange="this.form.submit()" class="px-3 py-1.5 rounded-xl border border-brand-border bg-brand-surface font-bold text-brand-espresso focus:outline-none focus:border-brand-gold cursor-pointer">
+                    @foreach ([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] as $a)
+                        <option value="{{ $a }}" {{ abs($forecastOverall['alpha'] - $a) < 0.05 ? 'selected' : '' }}>{{ number_format($a, 1) }}</option>
+                    @endforeach
+                </select>
+                <a href="{{ route('dashboard.rekomendasi-tanam', ['alpha' => $forecastOverall['alpha']]) }}" class="px-3.5 py-1.5 rounded-full bg-brand-espresso text-white font-bold hover:bg-brand-dark transition-colors">
+                    Lihat Rencana Tanam &rarr;
+                </a>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-4 rounded-2xl bg-brand-surface border border-brand-border">
+                <span class="text-[11px] text-brand-muted block">Proyeksi Permintaan ({{ $forecastOverall['next_period_label'] }})</span>
+                <strong class="font-serif font-extrabold text-lg text-brand-espresso block mt-0.5">{{ number_format($forecastOverall['next_forecast_kg'], 1) }} Kg</strong>
+            </div>
+            <div class="p-4 rounded-2xl bg-brand-surface border border-brand-border">
+                <span class="text-[11px] text-brand-muted block">Estimasi Nilai Penjualan</span>
+                <strong class="font-serif font-extrabold text-lg text-emerald-700 block mt-0.5">Rp {{ number_format($forecastOverall['next_forecast_revenue'], 0, ',', '.') }}</strong>
+            </div>
+            <div class="p-4 rounded-2xl bg-brand-surface border border-brand-border">
+                <span class="text-[11px] text-brand-muted block">Peringatan Stok Aktif (ROP/Safety/Overstock)</span>
+                <strong class="font-serif font-extrabold text-lg {{ $stockAlerts->count() > 0 ? 'text-amber-700' : 'text-emerald-700' }} block mt-0.5">
+                    {{ $stockAlerts->count() }} Item
+                </strong>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto no-scrollbar">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-brand-surface border-b border-brand-border text-brand-muted font-bold uppercase tracking-wider text-[10px]">
+                    <tr>
+                        <th class="py-2.5 px-3">Periode</th>
+                        <th class="py-2.5 px-3 text-right">Aktual Terjual (Kg)</th>
+                        <th class="py-2.5 px-3 text-right">Peramalan F<sub>t</sub> (Kg)</th>
+                        <th class="py-2.5 px-3 text-right">Pendapatan Aktual</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-brand-border">
+                    @foreach ($forecastOverall['series'] as $row)
+                        <tr class="hover:bg-brand-surface/60">
+                            <td class="py-2.5 px-3 font-semibold text-brand-espresso">{{ $row['label'] }}</td>
+                            <td class="py-2.5 px-3 text-right font-mono">{{ number_format($row['actual_kg']) }} Kg</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-brand-gold font-bold">{{ number_format($row['forecast_kg'], 1) }} Kg</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-stone-600">Rp {{ number_format($row['actual_revenue'], 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-white rounded-3xl border border-brand-border shadow-sm p-6 sm:p-7 flex flex-col justify-between">
             <div>

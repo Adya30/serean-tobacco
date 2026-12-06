@@ -25,6 +25,10 @@ class Product extends Model
         'description',
         'price_per_kg',
         'stock_kg',
+        'safety_stock_kg',
+        'reorder_point_kg',
+        'max_stock_kg',
+        'lead_time_days',
         'moisture_content',
         'image',
         'is_featured',
@@ -36,6 +40,10 @@ class Product extends Model
         return [
             'price_per_kg' => 'integer',
             'stock_kg' => 'integer',
+            'safety_stock_kg' => 'integer',
+            'reorder_point_kg' => 'integer',
+            'max_stock_kg' => 'integer',
+            'lead_time_days' => 'integer',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
         ];
@@ -69,5 +77,31 @@ class Product extends Model
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);
+    }
+
+    public function stockAlerts(): HasMany
+    {
+        return $this->hasMany(StockAlert::class);
+    }
+
+    public function stockStatus(): string
+    {
+        $safety = $this->safety_stock_kg ?? 100;
+        $rop = $this->reorder_point_kg ?? 180;
+        $max = $this->max_stock_kg ?? 800;
+
+        if ($this->stock_kg <= $safety) {
+            return 'safety_stock';
+        }
+
+        if ($this->stock_kg <= $rop) {
+            return 'reorder_point';
+        }
+
+        if ($max > 0 && $this->stock_kg >= $max) {
+            return 'overstock';
+        }
+
+        return 'normal';
     }
 }

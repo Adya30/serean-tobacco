@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Services\StockMonitorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -150,6 +151,8 @@ class CustomerTransactionController extends Controller
                 'subtotal' => $itemsSubtotal,
             ]);
 
+            app(StockMonitorService::class)->evaluateProduct($product);
+
             return redirect()->route('customer.transaksi.show', $transaction->id)
                 ->with('status', 'Transaksi berhasil dibuat! Alokasi: '.$fleetName.($shippingCost > 0 ? ' dengan ongkir 10% (Rp '.number_format($shippingCost).')' : ''));
         }
@@ -205,6 +208,10 @@ class CustomerTransactionController extends Controller
                 'price_per_kg' => $item->product->price_per_kg,
                 'subtotal' => $item->quantity_kg * $item->product->price_per_kg,
             ]);
+
+            if ($item->product) {
+                app(StockMonitorService::class)->evaluateProduct($item->product);
+            }
         }
 
         CartItem::where('user_id', $user->id)->delete();

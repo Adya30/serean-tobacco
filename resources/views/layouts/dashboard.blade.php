@@ -212,6 +212,30 @@
                             'url' => route('dashboard.panen'),
                         ];
                     }
+
+                    $activeStockAlerts = app(\App\Services\StockMonitorService::class)->evaluateAll();
+                    foreach ($activeStockAlerts as $sa) {
+                        $saIcon = match($sa->alert_type) {
+                            'stockout_risk' => 'fa-solid fa-triangle-exclamation text-red-600',
+                            'overstock' => 'fa-solid fa-boxes-stacked text-sky-600',
+                            default => 'fa-solid fa-bell-concierge text-amber-600',
+                        };
+                        $saBadgeColor = match($sa->alert_type) {
+                            'stockout_risk' => 'bg-red-100 text-red-800',
+                            'overstock' => 'bg-sky-100 text-sky-800',
+                            default => 'bg-amber-100 text-amber-800',
+                        };
+                        $notifItems[] = [
+                            'id' => 'stock-alert-' . $sa->id,
+                            'persistent' => true,
+                            'title' => $sa->badgeLabel() . ': ' . ($sa->product?->name ?? 'Stok'),
+                            'desc' => $sa->message,
+                            'badge' => $sa->alert_type === 'overstock' ? 'Overstock' : ($sa->alert_type === 'stockout_risk' ? 'Kritis' : 'ROP'),
+                            'badgeColor' => $saBadgeColor,
+                            'icon' => $saIcon,
+                            'url' => route('dashboard.stok'),
+                        ];
+                    }
                 } elseif (Auth::user()->isDriver()) {
                     $driverDeliveries = \App\Models\Transaction::where('driver_id', Auth::id())
                         ->whereIn('shipping_status', ['diproses', 'dalam_pengiriman'])

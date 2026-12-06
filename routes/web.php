@@ -75,6 +75,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard/panen', [DashboardController::class, 'panenIndex'])->name('dashboard.panen');
         Route::post('/dashboard/panen', [DashboardController::class, 'storePanen'])->name('dashboard.panen.store');
         Route::get('/dashboard/rekomendasi-tanam', [DashboardController::class, 'rekomendasiTanamIndex'])->name('dashboard.rekomendasi-tanam');
+        Route::get('/dashboard/peramalan/data', [DashboardController::class, 'forecastApi'])->name('dashboard.peramalan.data');
         Route::get('/dashboard/jadwal-tanam', [DashboardController::class, 'jadwalIndex'])->name('dashboard.jadwal');
         Route::post('/dashboard/jadwal-tanam', [DashboardController::class, 'storeJadwal'])->name('dashboard.jadwal.store');
         Route::put('/dashboard/jadwal-tanam/{jadwal}', [DashboardController::class, 'updateJadwal'])->name('dashboard.jadwal.update');
@@ -102,6 +103,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/dashboard/driver/{driver}', [DashboardController::class, 'deleteDriver'])->name('dashboard.driver.delete');
 
         Route::get('/dashboard/stok', [DashboardController::class, 'stokIndex'])->name('dashboard.stok');
+        Route::get('/dashboard/stok/alerts', [DashboardController::class, 'stockAlertsApi'])->name('dashboard.stok.alerts');
+        Route::post('/dashboard/stok/alerts/{stockAlert}/resolve', [DashboardController::class, 'resolveStockAlert'])->name('dashboard.stok.alerts.resolve');
         Route::post('/dashboard/stok', [DashboardController::class, 'storeStok'])->name('dashboard.stok.store');
         Route::put('/dashboard/stok/{product}', [DashboardController::class, 'updateStok'])->name('dashboard.stok.update');
         Route::delete('/dashboard/stok/{product}', [DashboardController::class, 'deleteStok'])->name('dashboard.stok.delete');
